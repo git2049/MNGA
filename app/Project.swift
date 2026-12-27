@@ -93,5 +93,19 @@ let project = Project(
             )
         ),
 
+        .target(
+            name: "MNGATests",
+            destinations: .iOS,
+            product: .unitTests,
+            bundleId: "com.bugenzhao.MNGA.tests",
+            deploymentTargets: .iOS("18.4"),
+            infoPlist: .default,
+            sources: ["Tests/TopicImages/**"],
+            dependencies: [
+                .target(name: "MNGA"),
+                .package(product: "SwiftProtobuf"),
+            ],
+            settings: .settings(base: ["SWIFT_VERSION": "5.0"])
+        ),
     ]
 )

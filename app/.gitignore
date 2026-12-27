@@ -7,3 +7,4 @@
 *.xcodeproj
 *.xcworkspace
 Derived/Sources/Tuist*
+Derived/InfoPlists/

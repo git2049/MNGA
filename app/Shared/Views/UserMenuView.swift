@@ -43,7 +43,6 @@ struct UserMenuView: View {
     .id("user-menu-icon-\(avatarURL?.absoluteString ?? "")") // workaround not updating when url changes from nil to valid
   }
 
-  @ViewBuilder
   var notificationButton: some View {
     Button(action: {
       if usesColumnLayout {
@@ -72,7 +71,6 @@ struct UserMenuView: View {
     }
   }
 
-  @ViewBuilder
   var userSwitcher: some View {
     Menu {
       if authStorage.allAuthInfos.count > 1 {
@@ -80,11 +78,11 @@ struct UserMenuView: View {
           ForEach(authStorage.allAuthInfos.sorted(by: { $0.uid < $1.uid }), id: \.uid) { info in
             Text(info.cachedName.isEmpty ? info.uid : info.cachedName).tag(info)
           }
-        }.disableWithPlusCheck(.multiAccount)
-          .onChange(of: authStorage.authInfo) { FavoriteFolderModel.shared.reset() }
+        }
+        .onChange(of: authStorage.authInfo) { FavoriteFolderModel.shared.reset() }
       }
 
-      Button(action: { withPlusCheck(.multiAccount) { addUser() } }) {
+      Button(action: { addUser() }) {
         Label("Add Account", systemImage: "person.crop.circle.fill.badge.plus")
       }
       Button(role: .destructive, action: { signOut() }) {
@@ -96,13 +94,12 @@ struct UserMenuView: View {
     }
   }
 
-  @ViewBuilder
   var menu: some View {
     Menu {
       if let _ = user {
         Section {
           notificationButton
-          PlusCheckNavigationLink(destination: ShortMessageListView.build().hidesOverlaidSidebar(), feature: .shortMessage) {
+          NavigationLink(destination: ShortMessageListView.build().hidesOverlaidSidebar()) {
             Label("Short Messages", systemImage: "message")
           }
         }
@@ -116,7 +113,7 @@ struct UserMenuView: View {
             Label("Favorite Topics", systemImage: "bookmark")
           }
         }
-        PlusCheckNavigationLink(destination: TopicHistoryListView.build().hidesOverlaidSidebar(), feature: .topicHistory) {
+        NavigationLink(destination: TopicHistoryListView.build().hidesOverlaidSidebar()) {
           Label("History", systemImage: "clock")
         }
       }
@@ -154,7 +151,7 @@ struct UserMenuView: View {
     authStorage.clearCurrentAuth()
   }
 
-  // Sign out and pop the sign in sheet.
+  /// Sign out and pop the sign in sheet.
   func reSignIn() {
     authStorage.clearCurrentAuth()
     if !authStorage.signedIn {
