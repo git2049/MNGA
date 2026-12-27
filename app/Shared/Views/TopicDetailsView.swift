@@ -69,7 +69,6 @@ struct TopicFavorMenuView: View {
     let binding = Binding(
       get: { isFavored },
       set: { _ in
-        guard folder.isDefault || checkPlus(.multiFavorite) else { return }
         Task { await setFavor(isFavored ? .delete : .add, folderID: folder.id) }
       },
     )
@@ -142,6 +141,7 @@ struct TopicDetailsView: View {
   @StateObject var users = UsersModel.shared
   @StateObject var alert = ToastModel.editorAlert
 
+  let imageRequest: TopicDetailsRequest
   let onlyPost: (id: PostId?, atPage: Int?)
   let forceLocalMode: Bool
   let previewMode: Bool
@@ -151,6 +151,7 @@ struct TopicDetailsView: View {
   @State private var isRefreshingBottomBar = false
   @State private var contentMaxX: CGFloat = 0
   @State var showJumpSelector = false
+  @State private var showImageGallery = false
   @State var floorToJump: Int?
   @State var postIdToJump: PostId?
   var currentViewingFloor = CurrentViewingFloor()
@@ -178,6 +179,7 @@ struct TopicDetailsView: View {
   init(
     topic: Binding<Topic>,
     dataSource: DataSource,
+    imageRequest: TopicDetailsRequest,
     onlyPost: (id: PostId?, atPage: Int?),
     forceLocalMode: Bool,
     previewMode: Bool,
@@ -187,6 +189,7 @@ struct TopicDetailsView: View {
   ) {
     _topic = topic
     _dataSource = StateObject(wrappedValue: dataSource)
+    self.imageRequest = imageRequest
     _postLocator = StateObject(wrappedValue: TopicPostLocator(topic: topic.wrappedValue))
 
     let resolver = QuotedPostResolver { [weak dataSource] id in
@@ -247,17 +250,18 @@ struct TopicDetailsView: View {
       }
     }
 
+    let buildRequest: (Int) -> TopicDetailsRequest = { page in
+      TopicDetailsRequest.with {
+        $0.webApiStrategy = onlyPost.id == nil ? PreferencesStorage.shared.topicDetailsWebApiStrategy : .disabled
+        $0.topicID = topic.id
+        if topic.hasFav { $0.fav = topic.fav }
+        if let pid = onlyPost.id?.pid { $0.postID = pid }
+        $0.localCache = localMode
+        $0.page = UInt32(page)
+      }
+    }
     let dataSource = DataSource(
-      buildRequest: { page in
-        .topicDetails(TopicDetailsRequest.with {
-          $0.webApiStrategy = onlyPost.id == nil ? PreferencesStorage.shared.topicDetailsWebApiStrategy : .disabled
-          $0.topicID = topic.id
-          if topic.hasFav { $0.fav = topic.fav }
-          if let pid = onlyPost.id?.pid { $0.postID = pid }
-          $0.localCache = localMode
-          $0.page = UInt32(page)
-        })
-      },
+      buildRequest: { .topicDetails(buildRequest($0)) },
       onResponse: { response in
         if let msg = response.cacheLoadedMessage {
           ToastModel.showAuto(.cacheLoaded(msg))
@@ -275,6 +279,7 @@ struct TopicDetailsView: View {
     return Self(
       topic: topicBinding,
       dataSource: dataSource,
+      imageRequest: buildRequest(1),
       onlyPost: onlyPost,
       forceLocalMode: localMode,
       previewMode: previewMode,
@@ -300,22 +305,23 @@ struct TopicDetailsView: View {
     only author: AuthorOnly,
     locateFloorInTopic: ((Post) -> Void)? = nil,
   ) -> some View {
+    let buildRequest: (Int) -> TopicDetailsRequest = { page in
+      TopicDetailsRequest.with {
+        $0.webApiStrategy = .disabled
+        $0.topicID = topic.id
+        if topic.hasFav { $0.fav = topic.fav }
+        $0.page = UInt32(page)
+        switch author {
+        case let .uid(id):
+          $0.authorID = id
+        case let .anonymous(id):
+          if let id { $0.postID = id.pid }
+          $0.anonymousAuthorOnly = true
+        }
+      }
+    }
     let dataSource = DataSource(
-      buildRequest: { page in
-        .topicDetails(TopicDetailsRequest.with {
-          $0.webApiStrategy = .disabled
-          $0.topicID = topic.id
-          if topic.hasFav { $0.fav = topic.fav }
-          $0.page = UInt32(page)
-          switch author {
-          case let .uid(id):
-            $0.authorID = id
-          case let .anonymous(id):
-            if let id { $0.postID = id.pid }
-            $0.anonymousAuthorOnly = true
-          }
-        })
-      },
+      buildRequest: { .topicDetails(buildRequest($0)) },
       onResponse: { response in
         let items = response.replies
         let pages = response.pages
@@ -328,6 +334,7 @@ struct TopicDetailsView: View {
       Self(
         topic: binding,
         dataSource: dataSource,
+        imageRequest: buildRequest(1),
         onlyPost: (nil, nil),
         forceLocalMode: false,
         previewMode: false,
@@ -405,7 +412,7 @@ struct TopicDetailsView: View {
     if !mock {
       TopicFavorMenuView(
         topic: $topic,
-        showingCreateFolderAlert: $showingCreateFolderAlert.withPlusCheck(.multiFavorite),
+        showingCreateFolderAlert: $showingCreateFolderAlert,
         newFolderName: $newFolderName,
       )
     }
@@ -414,7 +421,7 @@ struct TopicDetailsView: View {
   @ViewBuilder
   var jumpButton: some View {
     if !mock, onlyPost.id == nil {
-      Button(action: { withPlusCheck(.jump) { showJumpSelector = true } }) {
+      Button(action: { showJumpSelector = true }) {
         Label("Jump to...", systemImage: "arrow.up.arrow.down")
       }
     }
@@ -436,10 +443,10 @@ struct TopicDetailsView: View {
     Menu {
       Section(debugID) {
         if enableAuthorOnly {
-          Button(action: { withPlusCheck(.authorOnly) {
+          Button(action: {
             action.navigateToAuthorOnly =
               topic.authorName.isAnonymous ? .anonymous(nil) : .uid(topic.authorID)
-          } }) {
+          }) {
             Label("Author Only", systemImage: "person")
           }
         }
@@ -805,6 +812,27 @@ struct TopicDetailsView: View {
         let item = dataSource.items.first { $0.id.pid == pid }
         withAnimation { proxy.scrollTo(item, anchor: .top) }
       }
+    }
+    .overlay(alignment: .bottomTrailing) {
+      if !mock, !topic.id.isEmpty {
+        Button(action: { showImageGallery = true }) {
+          Image(systemName: "photo.on.rectangle")
+        }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.circle)
+        .controlSize(.large)
+        .accessibilityLabel("Image Mode")
+        .accessibilityIdentifier("topic-image-mode")
+        .padding(.trailing, 16)
+        .padding(.bottom, 16)
+      }
+    }
+    .sheet(isPresented: $showImageGallery) {
+      var request = imageRequest
+      request.topicID = topic.id
+      request.localCache = localMode
+      return TopicImageGalleryView(request: request)
+        .presentationDetents([.large])
     }
     // Action Navigation
     .withTopicDetailsAction(action: action)

@@ -44,19 +44,16 @@ Inside a sheet with its own stack, the three push kinds all push in that sheet's
 
 `CrossStackNavigationLinkHack` adds an `id` to the destination. Without it, selecting a different row from a dynamic list does not refresh the destination.
 
-Plus-gated entries (`PlusCheckNavigationLink`, `withPlusCheck`, `checkPlus`) show a toast when locked, and tapping that toast opens the paywall sheet.
-
 ## Column 1
 
 | From | Action | Kind | Three columns | Single stack | Evidence | Code |
 |---|---|---|---|---|---|---|
 | Forum index, favorites | Forum row | Next column | Replaces column 2. Column 3 keeps its content | Push | Run | `ForumRowLinkView` |
-| Forum index | Trial or unlock button | Sheet | Sheet | Sheet | Code | `ForumListView` |
 | Forum index | Navigate, from a pasteboard link | Deep link | See Deep links | Same | Code | `ForumListView` |
 | User menu | My Profile | Next column | Replaces column 2. Column 3 keeps its content | Push | Run | `UserMenuView` |
 | User menu | Favorite Topics | Next column | Replaces column 2 | Push | Code | `UserMenuView` |
-| User menu | History (Plus) | Next column | Replaces column 2 | Push | Run (iPad) | `UserMenuView` |
-| User menu | Short Messages (Plus) | Next column | Replaces column 2. Column 3 keeps its content | Push | Run (iPad) | `UserMenuView` |
+| User menu | History | Next column | Replaces column 2 | Push | Run (iPad) | `UserMenuView` |
+| User menu | Short Messages | Next column | Replaces column 2. Column 3 keeps its content | Push | Run (iPad) | `UserMenuView` |
 | User menu | Notifications | Layout split | Sheet | Push | Code | `UserMenuView` |
 | User menu | About & Feedback | Layout split | Sheet | Push | Run (iPad) | `UserMenuView` |
 | User menu | Settings | Sheet | Sheet | Sheet | Code | `UserMenuView` |
@@ -88,7 +85,7 @@ Next-column rows replace column 3 from column 2, clearing its stack, and push fr
 | Topic list | Subforum shortcut row | Same column | Code | `ForumRowLinkView` |
 | Topic list menu | Topped Topic | Next column | Code | `TopicListView` |
 | Topic list menu | Recommended Topics | Same column | Run (column 2) | `TopicListView` |
-| Topic list menu | Hot Topics (Plus) | Same column | Run (column 2) | `TopicListView` |
+| Topic list menu | Hot Topics | Same column | Run (column 2) | `TopicListView` |
 | Topic list bottom bar | Subforums | Sheet, then Current stack | Run (column 2) | `TopicListView` |
 | Topic list bottom bar | New topic | Sheet | Code | `PostEditorView` |
 | Hot, Recommended, Favorite, History, search lists | Topic row | Next column | Code | `TopicRowLinkView` |
@@ -114,9 +111,9 @@ All of these use the current stack, so they push in whichever column or sheet ho
 |---|---|---|---|
 | Avatar or user row | `UserProfileView` | Run | `UserView` |
 | More menu, Goto Forum | `TopicListView` | Run | `TopicDetailsView` |
-| More menu, Author Only (Plus) | Filtered `TopicDetailsView` | Code | `TopicDetailsView` |
+| More menu, Author Only | Filtered `TopicDetailsView` | Code | `TopicDetailsView` |
 | More menu, View Cached Topic | Local `TopicDetailsView` | Code | `TopicDetailsView` |
-| Post menu, This Author Only (Plus) | Filtered `TopicDetailsView` | Run | `PostRowView` |
+| Post menu, This Author Only | Filtered `TopicDetailsView` | Run | `PostRowView` |
 | Post menu, View Replies | `PostReplyChainView` | Code | `PostRowView` |
 | Quote header in a post | `PostReplyChainView` | Run | `ContentCombiner` |
 | Goto Topic, from a single post view | Full `TopicDetailsView` | Code | `TopicDetailsView` |
@@ -126,7 +123,11 @@ These do not push:
 | Action | Result | Code |
 |---|---|---|
 | Post menu, Locate This Floor | Pops one level, then scrolls the view beneath to that floor. Offered in filtered and reply-chain views. The pop was run, from a filtered view opened in a reply chain | `TopicDetailsView`, `PostReplyChainView` |
-| Jump to floor or page (Plus) | Sheet, then scrolls in place | `TopicJumpSelectorView` |
+| Jump to floor or page | Sheet, then scrolls in place | `TopicJumpSelectorView` |
+| Image mode button above the bottom toolbar | Sheet with the whole topic's images, preserving the current author and cache scope | `TopicImageGalleryView` |
+| Image in image mode, while browsing | Cover | `TopicImageGalleryView`, `NewImageViewer` |
+| Image in image mode, while selecting | Toggles selection in place; dragging selects a range and scrolls at the edges | `TopicImageGrid` |
+| Save images in image mode | Adds all images, or only the selected images in selection mode, to Photos without navigating | `TopicImageSaver` |
 | Reply, quote, comment, edit, report | Editor sheet. Its image picker is a further sheet | `PostRowView`, `GlobalSheetsModifier`, `ContentEditorView` |
 | Select Text | Sheet | `TextSelectionView` |
 | Attachments | Sheet. An image closes it and opens the viewer, and any other file opens in-app Safari | `AttachmentsView` |
@@ -184,9 +185,9 @@ The sheet is attached to `ForumListView` by `SchemesNavigationModifier`. A deep 
 | Notifications | Rows push in the sheet | Run | `NotificationListNavigationView` |
 | Deep link | All navigation pushes in the sheet | Run | `SchemesNavigationModifier` |
 | About & Feedback | A topic view, so its navigation pushes in the sheet | Run | `AboutNavigationView` |
-| Settings | Plus, block words, list and post appearance, cache, About, What's New all push | Code | `PreferencesView` |
+| Settings | Block words, list and post appearance, cache, About, What's New all push | Code | `PreferencesView` |
 | What's New list | Each version pushes | Code | `AllWhatsNewView` |
-| Paywall | Features is a further sheet | Code | `PlusSheetView`, `PlusView` |
+| Image mode | Its grid owns selection state and presents an independent full-screen image viewer | Code | `TopicImageGalleryView` |
 | Subforums | Selecting one closes it | Code | `SubforumListView` |
 
 Other global presentations are in `ContentView` and `GlobalSheetsModifier`: sign in, the activity sheet, the launch What's New sheet, in-app Safari, post, short message, and signature editors, text selection, and the image viewer.
@@ -221,7 +222,7 @@ Folding and unfolding change the layout while the app runs. Moving between layou
 
 ## Regression pass
 
-Run this after changing the root structure or any link's kind. Add forum 275 to favorites first, so it appears in column 1. It and `MNGA Meta` open without signing in. Steps 7 and 8 need an account. To reach Plus entries on a simulator, set the `cachedUnlockStatus` default to the data `{"paid":{}}` while it is shut down.
+Run this after changing the root structure or any link's kind. Add forum 275 to favorites first, so it appears in column 1. It and `MNGA Meta` open without signing in. Steps 7 and 8 need an account.
 
 On iPad, in landscape:
 

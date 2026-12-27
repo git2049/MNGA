@@ -8,6 +8,10 @@
 import Foundation
 
 enum PostReplyRelationScanner {
+  static func quotedPost(in quote: Span.Tagged) -> PostId? {
+    extractMeta(from: quote.spans.prefix { $0.value != .breakLine(.init()) })
+  }
+
   static func target(in content: PostContent) -> PostId? {
     target(in: content.spans)
   }

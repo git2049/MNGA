@@ -11,7 +11,6 @@ import SwiftUIX
 
 struct ForumListView: View {
   @EnvironmentObject var schemes: SchemesModel
-  @EnvironmentObject var paywall: PaywallModel
 
   @StateObject var favorites = FavoriteForumsStorage.shared
   @StateObject var searchModel = GlobalSearchModel()
@@ -22,11 +21,17 @@ struct ForumListView: View {
 
   @AppStorage("collapsedCategories") var collapsedCategories = JSONRepr(inner: Set<String>())
 
-  // Only when a binding of `isExpanded` is provided, the section is collapsible.
+  /// Only when a binding of `isExpanded` is provided, the section is collapsible.
   func isCategoryExpanded(_ id: String) -> Binding<Bool> {
     .init(
       get: { !collapsedCategories.inner.contains(id) },
-      set: { if $0 { collapsedCategories.inner.remove(id) } else { collapsedCategories.inner.insert(id) } },
+      set: {
+        if $0 {
+          collapsedCategories.inner.remove(id)
+        } else {
+          collapsedCategories.inner.insert(id)
+        }
+      },
     )
   }
 
@@ -35,12 +40,10 @@ struct ForumListView: View {
   // HACK: do not use @Environment, which causes some sheets (like PostReplyView) popped unexpectedly
   @State var editMode = EditMode.inactive
 
-  @ViewBuilder
   func buildFavoriteSectionLink(_ forum: Forum) -> some View {
     ForumRowLinkView(forum: forum, showFavorite: false)
   }
 
-  @ViewBuilder
   func buildNormalLink(_ forum: Forum) -> some View {
     ForumRowLinkView(forum: forum, showFavorite: true)
   }
@@ -91,17 +94,16 @@ struct ForumListView: View {
     categories.filter { !(prefs.hideMNGAMeta && $0.id == "mnga") }
   }
 
+  @ViewBuilder
   var allForumsSection: some View {
-    Group {
-      if categories.isEmpty {
-        LoadingRowView()
-          .task { await loadData() }
-      } else {
-        ForEach(filteredCategories, id: \.id) { category in
-          Section(category.name, isExpanded: isCategoryExpanded(category.id)) {
-            ForEach(category.forums, id: \.idDescription) { forum in
-              buildNormalLink(forum)
-            }
+    if categories.isEmpty {
+      LoadingRowView()
+        .task { await loadData() }
+    } else {
+      ForEach(filteredCategories, id: \.id) { category in
+        Section(category.name, isExpanded: isCategoryExpanded(category.id)) {
+          ForEach(category.forums, id: \.idDescription) { forum in
+            buildNormalLink(forum)
           }
         }
       }
@@ -126,14 +128,13 @@ struct ForumListView: View {
     }
   }
 
-  @ViewBuilder
   var filterMenu: some View {
     Menu {
       Button(action: { editMode = .active }) {
         Label("Edit Favorites", systemImage: "list.star")
       }
 
-      Toggle(isOn: $favorites.useRemoteFavoriteForums.animation().withPlusCheck(.syncForums)) {
+      Toggle(isOn: $favorites.useRemoteFavoriteForums.animation()) {
         Label("Sync Favorites", systemImage: favorites.useRemoteFavoriteForums ? "icloud" : "icloud.slash")
       }
 
@@ -172,7 +173,6 @@ struct ForumListView: View {
     }
   }
 
-  @ViewBuilder
   var index: some View {
     List {
       favoritesSection
@@ -186,21 +186,6 @@ struct ForumListView: View {
     .animation(.default, value: collapsedCategories)
   }
 
-  @ViewBuilder
-  var unlockButton: some View {
-    if !usesColumnLayout {
-      Button(action: { paywall.isShowingModal = true }) {
-        Text(paywall.status.tryOrUnlock).bold()
-      }
-      .if(paywall.status.shouldUseProminent) { $0.buttonStyle(.borderedProminent) }
-    } else {
-      Button(action: { paywall.isShowingModal = true }) {
-        Image(systemName: "sparkles")
-          .foregroundColor(.accentColor)
-      }
-    }
-  }
-
   @ToolbarContentBuilder
   var toolbar: some ToolbarContent {
     ToolbarItem(placement: .navigationBarLeading) { UserMenuView() }
@@ -211,10 +196,6 @@ struct ForumListView: View {
       )
     }
 
-    if !paywall.status.isPaid {
-      ToolbarItem(placement: .navigationBarTrailing) { unlockButton }
-      MaybeToolbarSpacer(.fixed, placement: .navigationBarTrailing)
-    }
     ToolbarItem(placement: .navigationBarTrailing) { filter }
 
     MaybeBottomBarSearchToolbarItem(asSpacer: false)
@@ -233,16 +214,6 @@ struct ForumListView: View {
     }
   }
 
-  var title: String {
-    if paywall.status.isPaid, prefs.showPlusInTitle {
-      "MNGA 𝐏𝐥𝐮𝐬"
-    } else if paywall.isUnlocked {
-      "MNGA"
-    } else {
-      "MNGA Lite"
-    }
-  }
-
   var body: some View {
     Group {
       if searchModel.text != "" {
@@ -253,7 +224,7 @@ struct ForumListView: View {
     }
     .searchable(model: searchModel, prompt: "Search".localized)
     .refreshable { await loadData(); await favorites.sync() }
-    .navigationTitle(title)
+    .navigationTitle("MNGA")
     .navigationBarTitleDisplayMode(.large)
     .listStyle(.sidebar) // collapsible
     .toolbar { toolbar }

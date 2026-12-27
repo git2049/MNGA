@@ -22,14 +22,12 @@ struct ContentView: View {
   @StateObject var currentUser = CurrentUserModel()
   @StateObject var textSelection = TextSelectionModel()
   @StateObject var schemes = SchemesModel()
-  @StateObject var paywall = PaywallModel.shared
   @StateObject var columnVisibility = ColumnVisibility()
 
-  @Environment(\.scenePhase) var scenePhase
   @Environment(\.horizontalSizeClass) var horizontalSizeClass
 
-  // For preview usage. If set, the content will be replaced by this.
-  // In this case, `ContentView` mainly serves as a container for global states.
+  /// For preview usage. If set, the content will be replaced by this.
+  /// In this case, `ContentView` mainly serves as a container for global states.
   var testBody: AnyView?
 
   var usesColumnLayout: Bool {
@@ -41,14 +39,14 @@ struct ContentView: View {
       .modifier(SchemesNavigationModifier(model: schemes))
   }
 
-  // The root must stay the same across size class changes, so that folding an iPhone Duo
-  // or resizing a window keeps the navigation state. It collapses to one stack when compact.
-  //
-  // - Each column has its own navigation stack. Purposes are explained below.
-  // - `NavigationLink` will by default push to the stack of the next column.
-  //   Specify `isDetailLink(false)` to push to the current column.
-  // - `.navigationDestination` will always push to the current column. Haven't
-  //   found a way to override this behavior.
+  /// The root must stay the same across size class changes, so that folding an iPhone Duo
+  /// or resizing a window keeps the navigation state. It collapses to one stack when compact.
+  ///
+  /// - Each column has its own navigation stack. Purposes are explained below.
+  /// - `NavigationLink` will by default push to the stack of the next column.
+  ///   Specify `isDetailLink(false)` to push to the current column.
+  /// - `.navigationDestination` will always push to the current column. Haven't
+  ///   found a way to override this behavior.
   var realBody: some View {
     NavigationSplitView(columnVisibility: $columnVisibility.value) {
       // Forum search may be pushed to this stack.
@@ -84,7 +82,6 @@ struct ContentView: View {
         }
       }
       .onOpenURL { schemes.navigateTo(url: $0) }
-      .onChange(of: scenePhase) { paywall.objectWillChange.send() } // trigger trial validity check
       .modifier(MainToastModifier.main())
       .preferredColorScheme(prefs.colorScheme.scheme)
       .apply {
@@ -111,7 +108,6 @@ struct ContentView: View {
       .environmentObject(userSignaturePost)
       .environmentObject(currentUser)
       .environmentObject(textSelection)
-      .environmentObject(paywall)
       .environmentObject(columnVisibility)
       .environment(\.usesColumnLayout, usesColumnLayout)
   }
@@ -136,17 +132,7 @@ struct GlobalSheetsModifier: ViewModifier {
       .sheet(isPresented: $userSignaturePost.showEditor) { UserSignatureEditorView() }
       .sheet(isPresented: $textSelection.text.isNotNil()) { TextSelectionView().presentationDetents([.medium, .large]) }
       .sheet(isPresented: $prefs.showing) { PreferencesView() }
-      .modifier(PaywallSheetModifier())
       .fullScreenCover(isPresented: $viewingImage.showing) { NewImageViewer() }
-  }
-}
-
-struct PaywallSheetModifier: ViewModifier {
-  @EnvironmentObject var paywall: PaywallModel
-
-  func body(content: Content) -> some View {
-    content
-      .sheet(isPresented: $paywall.isShowingModal) { PlusSheetView() }
   }
 }
 

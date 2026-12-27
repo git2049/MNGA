@@ -30,15 +30,6 @@ extension WhatsNew.PrimaryAction {
   }
 }
 
-extension WhatsNew.SecondaryAction {
-  static var checkOutPlus: Self {
-    .init(
-      title: "Check out Plus".localizedWNText,
-      action: .present(PlusSheetView().eraseToAnyView()),
-    )
-  }
-}
-
 extension String {
   var localizedWNText: WhatsNew.Text {
     .init(localized)
@@ -70,14 +61,8 @@ struct MNGAWhatsNew: WhatsNewCollectionProvider {
           title: "大量修复与改进",
           subtitle: "50 余项 Bug 修复与体验改进，采用 iOS 26 最新 API，使用体验更加稳定丝滑。",
         ),
-        .init(
-          image: .init(systemName: "sparkles"),
-          title: "Plus 计划全新上线",
-          subtitle: "MNGA Plus 不仅为您解锁更完整的体验，更是我们持续改进和长期维护 MNGA 的唯一动力。",
-        ),
       ],
       primaryAction: .continue,
-      secondaryAction: .checkOutPlus,
     )
 
     WhatsNew(
@@ -106,7 +91,6 @@ struct MNGAWhatsNew: WhatsNewCollectionProvider {
         ),
       ],
       primaryAction: .continue,
-      secondaryAction: .checkOutPlus,
     )
 
     WhatsNew(
@@ -135,7 +119,6 @@ struct MNGAWhatsNew: WhatsNewCollectionProvider {
         ),
       ],
       primaryAction: .continue,
-      secondaryAction: .checkOutPlus,
     )
 
     WhatsNew(
@@ -164,7 +147,6 @@ struct MNGAWhatsNew: WhatsNewCollectionProvider {
         ),
       ],
       primaryAction: .continue,
-      secondaryAction: .checkOutPlus,
     )
 
     WhatsNew(
@@ -176,9 +158,18 @@ struct MNGAWhatsNew: WhatsNewCollectionProvider {
           title: "适配 iPhone Duo",
           subtitle: "展开后版块和帖子并排显示，折叠后接着看。",
         ),
+        .init(
+          image: .init(systemName: "photo.on.rectangle"),
+          title: "Topic Image Mode".localizedWNText,
+          subtitle: "Browse every image in a topic, select by tap or swipe, and save your selection to Photos.".localizedWNText,
+        ),
+        .init(
+          image: .init(systemName: "checkmark.circle"),
+          title: "All Features Available".localizedWNText,
+          subtitle: "Use reading history, author filtering, favorites, and messaging without a Plus subscription.".localizedWNText,
+        ),
       ],
       primaryAction: .continue,
-      secondaryAction: .checkOutPlus,
     )
   }
 
